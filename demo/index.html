@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jadwal Sholat & Kalender Hijriah</title>
+<style>
+  :root {
+    --bg: #f4f6f3; --card: #fff; --ink: #1c2622; --muted: #66716b; --line: #e1e6e1;
+    --accent: #1e6b4f; --accent-soft: #e3f0e9;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 32px 20px 48px; }
+  h1 { margin: 0 0 4px; font-size: 28px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0 0 22px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 20px; }
+  .controls label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  select, input[type=date], button { font: inherit; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  select:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .hero { background: var(--accent); color: #fff; border-radius: 16px; padding: 20px 22px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 16px; }
+  .hero .city { font-size: 20px; font-weight: 700; }
+  .hero .dates { opacity: .9; font-size: 14px; }
+  .hero .next { text-align: right; }
+  .hero .next b { font-size: 26px; display: block; font-variant-numeric: tabular-nums; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 28px; }
+  @media (max-width: 640px) { .grid { grid-template-columns: repeat(2, 1fr); } .hero .next { text-align: left; } }
+  .slot { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .slot span { display: block; font-size: 13px; color: var(--muted); }
+  .slot b { font-size: 24px; font-variant-numeric: tabular-nums; }
+  .slot.now { border-color: var(--accent); background: var(--accent-soft); }
+  .slot.now span { color: var(--accent); font-weight: 600; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  .tablewrap { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 10px; text-align: center; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); background: #fafbfa; position: sticky; top: 0; }
+  td:first-child, th:first-child { text-align: left; }
+  tr.today td { background: var(--accent-soft); font-weight: 600; }
+  .hijri { color: var(--muted); font-size: 12px; }
+  footer { color: var(--muted); font-size: 13px; margin-top: 22px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Jadwal Sholat</h1>
+  <p class="sub">Waktu sholat untuk seluruh Indonesia, dihitung secara astronomis dengan kriteria Kemenag RI.</p>
+
+  <div class="controls">
+    <label>Kota <select id="city"></select></label>
+    <label>Tanggal <input type="date" id="date"></label>
+    <label>Metode <select id="method"></select></label>
+    <label>Ashar <select id="asr"><option value="standard">Jumhur (Syafi'i)</option><option value="hanafi">Hanafi</option></select></label>
+    <button type="button" id="geo">Pakai lokasi saya</button>
+  </div>
+
+  <div class="hero" aria-live="polite">
+    <div><div class="city" id="place"></div><div class="dates" id="dates"></div></div>
+    <div class="next" id="next"></div>
+  </div>
+
+  <div class="grid" id="today"></div>
+
+  <h2 id="monthTitle"></h2>
+  <div class="tablewrap"><table id="month"></table></div>
+
+  <footer>Selisih bisa ±1–2 menit dari jadwal resmi karena perbedaan titik koordinat. Tanggal Hijriah memakai kalender tabular; awal Ramadhan dan hari raya resmi ditetapkan melalui sidang isbat. Dibuat dengan waktu-sholat (open source, MIT).</footer>
+</div>
+
+<script type="module">
+  import { getPrayerTimes, getMonthlySchedule, toHijri, CITIES, METHODS } from '../src/index.js';
+
+  const LABELS = { imsak: 'Imsak', subuh: 'Subuh', terbit: 'Terbit', dhuha: 'Dhuha', dzuhur: 'Dzuhur', ashar: 'Ashar', maghrib: 'Maghrib', isya: 'Isya' };
+  const PRAYERS = ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'];
+  const TZ = { 7: 'WIB', 8: 'WITA', 9: 'WIT' };
+  const $ = (id) => document.getElementById(id);
+
+  $('city').innerHTML = CITIES.map((c, i) => `<option value="${i}">${c.name}</option>`).join('');
+  $('city').value = CITIES.findIndex((c) => c.name === 'Jakarta');
+  $('method').innerHTML = Object.entries(METHODS).map(([k, m]) => `<option value="${k}">${m.name}</option>`).join('');
+
+  const pad = (n) => String(n).padStart(2, '0');
+  const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  $('date').value = iso(new Date());
+
+  let custom = null; // location from geolocation
+
+  const location = () => custom ?? CITIES[$('city').value];
+  const opts = () => ({ method: $('method').value, asr: $('asr').value });
+
+  // Current time at the location's timezone, in minutes after midnight, plus its date.
+  function nowAt(tz) {
+    const d = new Date(Date.now() + tz * 3600e3);
+    return { minutes: d.getUTCHours() * 60 + d.getUTCMinutes(), date: `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}` };
+  }
+
+  function render() {
+    const loc = location();
+    const dateStr = $('date').value || iso(new Date());
+    const [y, m] = dateStr.split('-').map(Number);
+    const day = getPrayerTimes(dateStr, loc, opts());
+    const hijri = toHijri(dateStr);
+    const longDate = new Date(dateStr + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const tzName = TZ[loc.timezone] ?? `UTC+${loc.timezone}`;
+
+    $('place').textContent = `${loc.name}${loc.province ? ', ' + loc.province : ''}`;
+    $('dates').textContent = `${longDate} · ${hijri.formatted} · ${tzName}`;
+
+    const now = nowAt(loc.timezone);
+    const isToday = now.date === dateStr;
+    let current = null;
+    let next = null;
+    if (isToday) {
+      for (const p of PRAYERS) {
+        if (day.minutes[p] <= now.minutes) current = p;
+        else if (!next) next = p;
+      }
+    }
+    if (isToday && next) {
+      const diff = day.minutes[next] - now.minutes;
+      $('next').innerHTML = `Menuju ${LABELS[next]}<b>${Math.floor(diff / 60)} jam ${diff % 60} menit</b>`;
+    } else {
+      $('next').innerHTML = isToday ? 'Waktu Isya<b>' + day.times.isya + '</b>' : '';
+    }
+
+    $('today').innerHTML = Object.keys(LABELS).map((k) =>
+      `<div class="slot ${k === current ? 'now' : ''}"><span>${LABELS[k]}${k === current ? ' · sekarang' : ''}</span><b>${day.times[k]}</b></div>`).join('');
+
+    const month = getMonthlySchedule(y, m, loc, opts());
+    $('monthTitle').textContent = `Jadwal ${new Date(y, m - 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}`;
+    $('month').innerHTML = `<thead><tr><th>Tanggal</th>${Object.values(LABELS).map((l) => `<th>${l}</th>`).join('')}</tr></thead>
+      <tbody>${month.map((d) => {
+        const h = toHijri(d.date);
+        return `<tr class="${d.date === dateStr ? 'today' : ''}"><td>${+d.date.slice(8)} <span class="hijri">${h.day} ${h.monthName}</span></td>${Object.keys(LABELS).map((k) => `<td>${d.times[k]}</td>`).join('')}</tr>`;
+      }).join('')}</tbody>`;
+  }
+
+  for (const id of ['date', 'method', 'asr']) $(id).addEventListener('change', render);
+  $('city').addEventListener('change', () => { custom = null; render(); });
+  $('geo').addEventListener('click', () => {
+    if (!navigator.geolocation) return alert('Browser Anda tidak mendukung lokasi.');
+    navigator.geolocation.getCurrentPosition((pos) => {
+      const { latitude, longitude } = pos.coords;
+      custom = { name: 'Lokasi saya', latitude, longitude, timezone: -new Date().getTimezoneOffset() / 60 };
+      render();
+    }, () => alert('Izin lokasi ditolak. Silakan pilih kota.'));
+  });
+
+  render();
+  setInterval(render, 60_000);
+</script>
+</body>
+</html>

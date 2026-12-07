@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prediksi Hilal & Awal Bulan Hijriah (MABIMS)</title>
+<style>
+  :root {
+    --bg: #f3f4f7; --card: #fff; --ink: #1b2230; --muted: #646d7c; --line: #e0e3ea;
+    --accent: #1e6b4f; --accent-soft: #e3f0e9; --no: #9a5b12; --no-soft: #fbf0df; --night: #18233a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 32px 20px 48px; }
+  a { color: var(--accent); }
+  h1 { margin: 0 0 4px; font-size: 28px; letter-spacing: -0.01em; }
+  h2 { font-size: 17px; margin: 28px 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 22px; max-width: 720px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 18px; }
+  .controls label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  select { font: inherit; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }
+  select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .hero { background: var(--night); color: #fff; border-radius: 16px; padding: 22px; display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; }
+  @media (max-width: 720px) { .hero { grid-template-columns: 1fr; } }
+  .hero .label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; opacity: .7; }
+  .hero .big { font-size: 30px; font-weight: 700; line-height: 1.2; margin: 4px 0 8px; }
+  .badge { display: inline-block; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 600; }
+  .badge.yes { background: #2d8a64; color: #fff; }
+  .badge.no { background: #c47a1e; color: #fff; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .stat { background: rgba(255,255,255,.07); border-radius: 12px; padding: 10px 12px; }
+  .stat b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 12px; opacity: .75; }
+  .note { color: var(--muted); font-size: 13.5px; margin-top: 12px; }
+  .tablewrap { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); background: #fafbfc; }
+  th:first-child, td:first-child { text-align: left; }
+  td.ok { color: var(--accent); font-weight: 600; }
+  td.fail { color: var(--no); }
+  tr.sel td { background: var(--accent-soft); }
+  .yes-cell { color: var(--accent); font-weight: 600; }
+  .no-cell { color: var(--no); font-weight: 600; }
+  .loading { color: var(--muted); padding: 20px; }
+  footer { color: var(--muted); font-size: 13px; margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p style="margin:0 0 12px"><a href="./">← Jadwal sholat</a></p>
+  <h1>Prediksi Hilal &amp; Awal Bulan Hijriah</h1>
+  <p class="sub">Posisi hilal saat matahari terbenam di 47 kota di Indonesia, dinilai dengan kriteria MABIMS (tinggi ≥ 3°, elongasi ≥ 6,4°). Prediksi ini cocok dengan seluruh keputusan sidang isbat dari 2023 sampai 2026.</p>
+
+  <div class="controls">
+    <label>Bulan Hijriah <select id="month"></select></label>
+    <label>Kriteria <select id="criteria"></select></label>
+  </div>
+
+  <div id="hero" class="hero"><div class="loading" style="color:#fff">Menghitung…</div></div>
+  <p class="note" id="explain"></p>
+
+  <h2>Posisi hilal per kota</h2>
+  <div class="tablewrap"><table id="cities"></table></div>
+
+  <h2>12 bulan ke depan</h2>
+  <div class="tablewrap"><table id="year"><tr><td class="loading">Menghitung…</td></tr></table></div>
+
+  <footer>Ini hasil hisab (perhitungan), bukan penetapan resmi. Awal Ramadhan, Syawal, dan Dzulhijjah di Indonesia ditetapkan pemerintah melalui sidang isbat setelah rukyatul hilal. Tinggi hilal = tinggi pusat bulan dengan refraksi; elongasi = geosentrik. Dibuat dengan waktu-sholat (open source, MIT).</footer>
+</div>
+
+<script type="importmap">
+  { "imports": { "astronomy-engine": "https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/esm/astronomy.js" } }
+</script>
+<script type="module">
+  import { predictMonthStart, toHijri, CRITERIA, HIJRI_MONTHS } from '../src/index.js';
+
+  const $ = (id) => document.getElementById(id);
+  const longDate = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const shortDate = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+  const deg = (x) => `${x.toFixed(2).replace('.', ',')}°`;
+
+  // Upcoming 12 Hijri months, starting from next month.
+  const today = new Date();
+  const now = toHijri(today);
+  const months = [];
+  for (let i = 1; i <= 12; i++) {
+    const idx = now.month - 1 + i;
+    months.push({ year: now.year + Math.floor(idx / 12), month: (idx % 12) + 1 });
+  }
+  $('month').innerHTML = months.map((m, i) => `<option value="${i}">${HIJRI_MONTHS[m.month - 1]} ${m.year} H</option>`).join('');
+  $('criteria').innerHTML = Object.entries(CRITERIA).map(([k, c]) => `<option value="${k}">${c.name}</option>`).join('');
+
+  function renderMonth() {
+    const m = months[$('month').value];
+    const key = $('criteria').value;
+    const c = CRITERIA[key];
+    const r = predictMonthStart(m.year, m.month, { criteria: key });
+    const best = r.highest;
+
+    $('hero').innerHTML = `
+      <div>
+        <div class="label">1 ${r.hijriMonth} diprediksi jatuh pada</div>
+        <div class="big">${longDate(r.firstDay)}</div>
+        <span class="badge ${r.meetsCriteria ? 'yes' : 'no'}">${r.meetsCriteria ? 'Memenuhi kriteria' : 'Belum memenuhi kriteria → istikmal'}</span>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>Ijtimak (WIB)</span><b>${shortDate(r.ijtimakWIB.slice(0, 10))} ${r.ijtimakWIB.slice(11)}</b></div>
+        <div class="stat"><span>Hari rukyat</span><b>${shortDate(r.evaluationDate)}</b></div>
+        <div class="stat"><span>Tinggi hilal</span><b>${deg(r.altitudeRange[0])} s.d. ${deg(r.altitudeRange[1])}</b></div>
+        <div class="stat"><span>Elongasi</span><b>${deg(r.elongationRange[0])} s.d. ${deg(r.elongationRange[1])}</b></div>
+      </div>`;
+
+    $('explain').textContent = `${c.description} Hilal tertinggi ada di ${best.location} (tinggi ${deg(best.altitude)}, elongasi ${deg(best.elongation)}${best.ageHours < 0 ? ', ijtimak belum terjadi saat matahari terbenam' : `, umur bulan ${best.ageHours.toFixed(1).replace('.', ',')} jam`}).`
+      + (r.meetsCriteria ? ` Kota yang memenuhi: ${r.qualifyingLocations.join(', ')}.` : '');
+
+    const qualifies = new Set(r.qualifyingLocations);
+    const minAlt = c.minAltitude ?? 0;
+    const minEl = c.minElongation ?? 0;
+    const rows = [...r.details].sort((a, b) => b.altitude - a.altitude);
+    $('cities').innerHTML = `<thead><tr><th>Kota</th><th>Terbenam</th><th>Bulan terbenam</th><th>Tinggi</th><th>Elongasi</th><th>Umur</th><th>Lag</th></tr></thead>
+      <tbody>${rows.map((h) => `<tr class="${qualifies.has(h.location) ? 'sel' : ''}">
+        <td>${h.location}</td><td>${h.sunset}</td><td>${h.moonset ?? '–'}</td>
+        <td class="${c.wujud ? '' : h.altitude >= minAlt ? 'ok' : 'fail'}">${deg(h.altitude)}</td>
+        <td class="${c.wujud ? '' : h.elongation >= minEl ? 'ok' : 'fail'}">${deg(h.elongation)}</td>
+        <td>${h.ageHours < 0 ? 'belum ijtimak' : h.ageHours.toFixed(1).replace('.', ',') + ' jam'}</td>
+        <td>${h.lagMinutes ?? '–'} mnt</td></tr>`).join('')}</tbody>`;
+  }
+
+  function renderYear() {
+    const key = $('criteria').value;
+    $('year').innerHTML = `<thead><tr><th>Bulan</th><th>Ijtimak (WIB)</th><th>Tinggi maks.</th><th>Elongasi maks.</th><th>Hasil</th><th>1 Bulan</th></tr></thead>
+      <tbody>${months.map((m) => {
+        const r = predictMonthStart(m.year, m.month, { criteria: key });
+        return `<tr><td>${r.hijriMonth}</td><td>${shortDate(r.ijtimakWIB.slice(0, 10))} ${r.ijtimakWIB.slice(11)}</td>
+          <td>${deg(r.altitudeRange[1])}</td><td>${deg(r.elongationRange[1])}</td>
+          <td class="${r.meetsCriteria ? 'yes-cell' : 'no-cell'}">${r.meetsCriteria ? 'Memenuhi' : 'Istikmal'}</td>
+          <td>${longDate(r.firstDay)}</td></tr>`;
+      }).join('')}</tbody>`;
+  }
+
+  // Default to Ramadhan if it is within the next 12 months.
+  const ramadhan = months.findIndex((m) => m.month === 9);
+  if (ramadhan >= 0) $('month').value = ramadhan;
+
+  $('month').addEventListener('change', renderMonth);
+  $('criteria').addEventListener('change', () => { renderMonth(); setTimeout(renderYear); });
+  renderMonth();
+  setTimeout(renderYear);
+</script>
+</body>
+</html>

@@ -46,7 +46,7 @@
 <body>
 <div class="wrap">
   <h1>Jadwal Sholat</h1>
-  <p class="sub">Waktu sholat untuk seluruh Indonesia, dihitung secara astronomis dengan kriteria Kemenag RI.</p>
+  <p class="sub">Waktu sholat untuk seluruh Indonesia, dihitung secara astronomis dengan kriteria Kemenag RI. · <a href="hilal.html" style="color:var(--accent)">Prediksi hilal &amp; awal bulan →</a></p>
 
   <div class="controls">
     <label>Kota <select id="city"></select></label>
@@ -69,6 +69,9 @@
   <footer>Selisih bisa ±1–2 menit dari jadwal resmi karena perbedaan titik koordinat. Tanggal Hijriah memakai kalender tabular; awal Ramadhan dan hari raya resmi ditetapkan melalui sidang isbat. Dibuat dengan waktu-sholat (open source, MIT).</footer>
 </div>
 
+<script type="importmap">
+  { "imports": { "astronomy-engine": "https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/esm/astronomy.js" } }
+</script>
 <script type="module">
   import { getPrayerTimes, getMonthlySchedule, toHijri, CITIES, METHODS } from '../src/index.js';
 

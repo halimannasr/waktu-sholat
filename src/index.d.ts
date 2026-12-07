@@ -71,3 +71,62 @@ export interface City extends Location {
 }
 export const CITIES: readonly City[];
 export function findCity(name: string): City | null;
+
+export interface Criteria {
+  name?: string;
+  description?: string;
+  minAltitude?: number;
+  minElongation?: number;
+  minAgeHours?: number;
+  elongationOrAge?: boolean;
+  wujud?: boolean;
+}
+export type CriteriaKey = 'mabims' | 'mabimsLama' | 'wujudulHilal';
+export const CRITERIA: Readonly<Record<CriteriaKey, Criteria>>;
+
+export interface HilalPosition {
+  date: string;
+  location: string;
+  sunset: string;
+  moonset: string | null;
+  ijtimak: string;
+  ijtimakLocal: string;
+  /** Apparent altitude of the Moon's centre with refraction (degrees). */
+  altitude: number;
+  altitudeGeometric: number;
+  altitudeUpperLimb: number;
+  /** Geocentric elongation (degrees). */
+  elongation: number;
+  elongationTopocentric: number;
+  azimuthMoon: number;
+  azimuthSun: number;
+  ageHours: number;
+  lagMinutes: number | null;
+  illumination: number;
+  conjunctionBeforeSunset: boolean;
+}
+
+export interface MonthStartPrediction {
+  hijriMonth: string;
+  criteria: string;
+  ijtimak: string;
+  ijtimakWIB: string;
+  evaluationDate: string;
+  meetsCriteria: boolean;
+  /** First day of the month, "YYYY-MM-DD". */
+  firstDay: string;
+  altitudeRange: [number, number];
+  elongationRange: [number, number];
+  highest: HilalPosition;
+  qualifyingLocations: string[];
+  details: HilalPosition[];
+}
+
+export function getHilal(date: string, location: Location & { name?: string }): HilalPosition;
+export function getIjtimak(hijriYear: number, hijriMonth: number): Date;
+export function nearestConjunction(date: Date): Date;
+export function predictMonthStart(
+  hijriYear: number,
+  hijriMonth: number,
+  options?: { criteria?: CriteriaKey | Criteria; locations?: (Location & { name?: string })[]; timezone?: number }
+): MonthStartPrediction;

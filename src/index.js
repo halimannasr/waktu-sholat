@@ -16,3 +16,4 @@ export {
   HIJRI_MONTHS_AR,
 } from './hijri.js';
 export { CITIES, findCity } from './cities.js';
+export { getHilal, getIjtimak, predictMonthStart, nearestConjunction, CRITERIA } from './hilal.js';

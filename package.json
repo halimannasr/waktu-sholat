@@ -1,0 +1,22 @@
+{
+  "name": "waktu-sholat",
+  "version": "0.1.0",
+  "description": "Jadwal sholat (metode Kemenag RI, Muhammadiyah, MWL, dll.) dan konversi kalender Hijriah untuk JavaScript. Prayer times & Hijri calendar.",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "files": ["src"],
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": ["jadwal sholat", "waktu sholat", "prayer times", "salat", "islam", "hijri", "hijriah", "kemenag", "indonesia", "imsakiyah"],
+  "author": "Halim Faqihuddin Annasr",
+  "license": "MIT",
+  "engines": { "node": ">=18" }
+}
